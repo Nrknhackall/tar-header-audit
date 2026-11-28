@@ -1,0 +1,41 @@
+import unittest
+
+from tar_header_audit import audit
+
+
+def make_header(name=b"sample.txt", content_size=3):
+    header = bytearray(512)
+    header[:len(name)] = name
+    header[100:108] = b"0000644\0"
+    header[108:116] = b"0000000\0"
+    header[116:124] = b"0000000\0"
+    header[124:136] = f"{content_size:011o}\0".encode()
+    header[136:148] = b"00000000000\0"
+    header[148:156] = b"        "
+    header[156:157] = b"0"
+    checksum = sum(header)
+    header[148:156] = f"{checksum:06o}\0 ".encode()
+    return bytes(header)
+
+
+class TarAuditTests(unittest.TestCase):
+    def test_valid_entry_and_end_markers(self):
+        self.assertEqual(audit(make_header() + b"abc" + bytes(509) + bytes(1024)), [])
+
+    def test_checksum_mismatch(self):
+        bad = bytearray(make_header())
+        bad[0] ^= 1
+        self.assertTrue(any("checksum mismatch" in issue for issue in audit(bytes(bad) + bytes(1024))))
+
+    def test_entry_data_truncated(self):
+        self.assertTrue(any("ends before padded entry boundary" in issue for issue in audit(make_header(content_size=513))))
+
+    def test_partial_header(self):
+        self.assertTrue(any("partial header" in issue for issue in audit(b"x" * 100)))
+
+    def test_single_end_marker_flagged(self):
+        self.assertTrue(any("only one zero" in issue for issue in audit(make_header(content_size=0) + bytes(512))))
+
+
+if __name__ == "__main__":
+    unittest.main()
