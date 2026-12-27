@@ -30,8 +30,7 @@ def audit(data: bytes) -> list[str]:
     while offset < len(data):
         block = data[offset:offset + BLOCK]
         if len(block) < BLOCK:
-            if any(block):
-                issues.append(f"offset {offset}: trailing partial header block ({len(block)} bytes)")
+            issues.append(f"offset {offset}: trailing partial 512-byte block ({len(block)} bytes)")
             break
         if not any(block):
             zero_blocks += 1
