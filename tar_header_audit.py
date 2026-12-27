@@ -44,9 +44,13 @@ def audit(data: bytes) -> list[str]:
         try:
             stored = _number(block[148:156])
             check_block = block[:148] + b" " * 8 + block[156:]
-            actual = sum(check_block)
-            if stored != actual:
-                issues.append(f"offset {offset}: header checksum mismatch (stored {stored}, calculated {actual})")
+            unsigned_checksum = sum(check_block)
+            signed_checksum = sum(value if value < 0x80 else value - 0x100 for value in check_block)
+            if stored not in (unsigned_checksum, signed_checksum):
+                issues.append(
+                    f"offset {offset}: header checksum mismatch (stored {stored}, "
+                    f"calculated unsigned {unsigned_checksum} or signed {signed_checksum})"
+                )
             size = _number(block[124:136])
         except ValueError as exc:
             issues.append(f"offset {offset}: {exc}")

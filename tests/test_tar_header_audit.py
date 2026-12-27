@@ -34,6 +34,13 @@ class TarAuditTests(unittest.TestCase):
         bad[0] ^= 1
         self.assertTrue(any("checksum mismatch" in issue for issue in audit(bytes(bad) + bytes(1024))))
 
+    def test_legacy_signed_byte_checksum(self):
+        header = bytearray(make_header(name=b"\xe9.txt", content_size=0))
+        header[148:156] = b"        "
+        checksum = sum(value if value < 0x80 else value - 0x100 for value in header)
+        header[148:156] = f"{checksum:06o}\0 ".encode()
+        self.assertEqual(audit(bytes(header) + bytes(1024)), [])
+
     def test_entry_data_truncated(self):
         self.assertTrue(any("ends before padded entry boundary" in issue for issue in audit(make_header(content_size=513))))
 
