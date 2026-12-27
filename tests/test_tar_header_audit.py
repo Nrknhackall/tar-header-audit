@@ -18,6 +18,15 @@ def make_header(name=b"sample.txt", content_size=3):
     return bytes(header)
 
 
+def make_header_with_size_field(size_field):
+    header = bytearray(make_header(content_size=0))
+    header[124:136] = size_field
+    header[148:156] = b"        "
+    checksum = sum(header)
+    header[148:156] = f"{checksum:06o}\0 ".encode()
+    return bytes(header)
+
+
 class TarAuditTests(unittest.TestCase):
     def test_valid_entry_and_end_markers(self):
         self.assertEqual(audit(make_header() + b"abc" + bytes(509) + bytes(1024)), [])
@@ -43,6 +52,19 @@ class TarAuditTests(unittest.TestCase):
 
     def test_entry_data_truncated(self):
         self.assertTrue(any("ends before padded entry boundary" in issue for issue in audit(make_header(content_size=513))))
+
+    def test_negative_octal_size_is_rejected(self):
+        archive = make_header_with_size_field(b"-1" + bytes(10)) + bytes(1024)
+        self.assertTrue(any("invalid octal/base-256 number" in issue for issue in audit(archive)))
+
+    def test_non_octal_size_digit_is_rejected(self):
+        archive = make_header_with_size_field(b"00000000008\0") + bytes(1024)
+        self.assertTrue(any("invalid octal/base-256 number" in issue for issue in audit(archive)))
+
+    def test_negative_base256_size_is_rejected(self):
+        field = bytes([0xC0]) + bytes(11)
+        archive = make_header_with_size_field(field) + bytes(1024)
+        self.assertTrue(any("negative base-256 number" in issue for issue in audit(archive)))
 
     def test_partial_header(self):
         self.assertTrue(any("trailing partial 512-byte block" in issue for issue in audit(b"x" * 100)))

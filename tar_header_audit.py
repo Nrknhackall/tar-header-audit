@@ -14,8 +14,12 @@ def _number(field: bytes) -> int:
         return 0
     if field[0] & 0x80:  # POSIX base-256 numeric field
         raw = bytearray(field)
+        if raw[0] & 0x40:
+            raise ValueError("negative base-256 number is not valid for TAR size/checksum fields")
         raw[0] &= 0x7F
         return int.from_bytes(raw, "big", signed=False)
+    if any(value < ord("0") or value > ord("7") for value in field):
+        raise ValueError("invalid octal/base-256 number")
     try:
         return int(field, 8)
     except ValueError as exc:
