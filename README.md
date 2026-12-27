@@ -1,6 +1,6 @@
 # TAR Header Audit
 
-Check 512-byte TAR headers, stored checksums, numeric entry sizes, and padded entry boundaries without extracting archive contents.
+Check 512-byte TAR headers, stored checksums, numeric entry sizes, padded entry boundaries, and end markers without extracting archive contents. Empty archives are accepted when they contain the required two zero end-marker blocks.
 
 ```powershell
 python tar_header_audit.py backup.tar

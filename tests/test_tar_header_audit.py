@@ -22,6 +22,13 @@ class TarAuditTests(unittest.TestCase):
     def test_valid_entry_and_end_markers(self):
         self.assertEqual(audit(make_header() + b"abc" + bytes(509) + bytes(1024)), [])
 
+    def test_valid_empty_archive(self):
+        self.assertEqual(audit(bytes(1024)), [])
+
+    def test_missing_end_markers(self):
+        issues = audit(make_header(content_size=0))
+        self.assertTrue(any("missing zero end-marker blocks" in issue for issue in issues))
+
     def test_checksum_mismatch(self):
         bad = bytearray(make_header())
         bad[0] ^= 1

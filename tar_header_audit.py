@@ -59,8 +59,10 @@ def audit(data: bytes) -> list[str]:
             issues.append(f"offset {offset}: entry declares {size} data bytes; archive ends before padded entry boundary (available {available})")
             break
         offset = next_offset
-    if not entries:
+    if not entries and zero_blocks < 2:
         issues.append("file: no TAR entry header found")
+    if entries and zero_blocks == 0:
+        issues.append("file: archive is missing zero end-marker blocks")
     if zero_blocks == 1:
         issues.append("file: archive has only one zero end-marker block")
     return issues
