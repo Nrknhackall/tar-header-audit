@@ -45,7 +45,11 @@ class TarAuditTests(unittest.TestCase):
         self.assertTrue(any("ends before padded entry boundary" in issue for issue in audit(make_header(content_size=513))))
 
     def test_partial_header(self):
-        self.assertTrue(any("partial header" in issue for issue in audit(b"x" * 100)))
+        self.assertTrue(any("trailing partial 512-byte block" in issue for issue in audit(b"x" * 100)))
+
+    def test_zero_filled_partial_trailing_block(self):
+        issues = audit(bytes(1024) + b"\0")
+        self.assertTrue(any("trailing partial 512-byte block" in issue for issue in issues))
 
     def test_single_end_marker_flagged(self):
         self.assertTrue(any("only one zero" in issue for issue in audit(make_header(content_size=0) + bytes(512))))
